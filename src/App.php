@@ -240,24 +240,24 @@ class App
 
         $project = $this->parser->option('project') ?? $this->defaultProject();
         if ($project) {
-            $conditions[] = "project = \"$project\"";
+            $conditions[] = 'project = ' . $this->jqlQuote($project);
         }
         if ($status = $this->parser->option('status')) {
-            $conditions[] = "status = \"$status\"";
+            $conditions[] = 'status = ' . $this->jqlQuote($status);
         }
         if ($assignee = $this->parser->option('assignee')) {
             $conditions[] = $assignee === 'me'
                 ? 'assignee = currentUser()'
-                : "assignee = \"$assignee\"";
+                : 'assignee = ' . $this->jqlQuote($assignee);
         }
         if ($text = $this->parser->option('text')) {
-            $conditions[] = "text ~ \"$text\"";
+            $conditions[] = 'text ~ ' . $this->jqlQuote($text);
         }
         if ($label = $this->parser->option('label')) {
-            $conditions[] = "labels = \"$label\"";
+            $conditions[] = 'labels = ' . $this->jqlQuote($label);
         }
         if ($parent = $this->parser->option('parent')) {
-            $conditions[] = "parent = \"$parent\"";
+            $conditions[] = 'parent = ' . $this->jqlQuote($parent);
         }
 
         if (empty($conditions)) {
@@ -555,7 +555,7 @@ class App
         if ($assignee = $this->parser->option('assignee')) {
             $jql = $assignee === 'me'
                 ? 'assignee = currentUser()'
-                : "assignee = \"$assignee\"";
+                : 'assignee = ' . $this->jqlQuote($assignee);
             $params['jql'] = $jql;
         }
 
@@ -623,6 +623,14 @@ class App
     {
         $project = getenv('JIRA_PROJECT');
         return $project !== false ? $project : null;
+    }
+
+    /**
+     * Wraps a value in double quotes for JQL, escaping backslashes and quotes.
+     */
+    private function jqlQuote(string $value): string
+    {
+        return '"' . addcslashes($value, '"\\') . '"';
     }
 
     /**

@@ -378,6 +378,55 @@ class AppTest extends TestCase
         $app->run();
     }
 
+    public function testSearch_WithQuoteInValue_EscapesJql(): void
+    {
+        // Given: a --text value trying to break out of the JQL string
+        $parser = new CommandParser(['jira-client', 'search', '--text=x" OR project = "SECRET']);
+        $client = $this->createMock(JiraClient::class);
+        $capturedQuery = [];
+        $client->method('get')
+            ->willReturnCallback(function ($path, $query = []) use (&$capturedQuery) {
+                $capturedQuery = $query;
+                return ['issues' => []];
+            });
+        $app = new App($parser, new Output(), $client);
+
+        // When: the search command runs
+        ob_start();
+        $app->run();
+        ob_end_clean();
+
+        // Then: quotes are escaped so the value stays inside the string
+        $this->assertStringContainsString(
+            'text ~ "x\" OR project = \"SECRET"',
+            $capturedQuery['jql']
+        );
+    }
+
+    public function testBoard_WithQuoteInAssignee_EscapesJql(): void
+    {
+        // Given: a board with an --assignee value containing a quote
+        putenv('JIRA_BOARD=1');
+        $parser = new CommandParser(['jira-client', 'board', '--assignee=a" OR 1=1']);
+        $client = $this->createMock(JiraClient::class);
+        $capturedQuery = [];
+        $client->method('get')
+            ->willReturnCallback(function ($path, $query = []) use (&$capturedQuery) {
+                $capturedQuery = $query;
+                return ['issues' => []];
+            });
+        $app = new App($parser, new Output(), $client);
+
+        // When: the board command runs
+        ob_start();
+        $app->run();
+        ob_end_clean();
+        putenv('JIRA_BOARD');
+
+        // Then: the quote is escaped
+        $this->assertSame('assignee = "a\" OR 1=1"', $capturedQuery['jql']);
+    }
+
     public function testInvalidKeyFormatThrows(): void
     {
         $parser = new CommandParser(['jira-client', 'show', 'invalid']);
