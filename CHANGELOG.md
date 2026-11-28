@@ -1,3 +1,15 @@
+# [2.2.0](https://github.com/monguz-it/jira-client/compare/v2.1.2...v2.2.0) (2026-11-28)
+
+
+### Bug Fixes
+
+* **search:** escape quotes and backslashes in JQL values ([88ae25b](https://github.com/monguz-it/jira-client/commit/88ae25b2f41b5968dc5342462710c740d527a4eb))
+
+
+### Features
+
+* **rank:** add rank command to reorder issues ([6e4b360](https://github.com/monguz-it/jira-client/commit/6e4b360a5455dfeef603b9ab28efeb0164694853))
+
 ## [2.1.2](https://github.com/monguz-it/jira-client/compare/v2.1.1...v2.1.2) (2026-10-04)
 
 
