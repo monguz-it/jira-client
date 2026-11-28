@@ -57,6 +57,9 @@ class App
             case 'update':
                 $this->commandUpdate();
                 break;
+            case 'rank':
+                $this->commandRank();
+                break;
             case 'board':
                 $this->commandBoard();
                 break;
@@ -154,6 +157,8 @@ class App
         $this->output->line('  ' . $this->output->color('update', Color::GREEN) . ' <key> [--summary="..."]       Update an issue');
         $this->output->line('         [--type=X] [--label=X]');
         $this->output->line('         [--parent=X] [--priority=X] [--description="..."]');
+        $this->output->line('  ' . $this->output->color('rank', Color::GREEN) . ' <key> --before=<key>          Change issue rank');
+        $this->output->line('         | --after=<key>');
         $this->output->line('  ' . $this->output->color('comment', Color::GREEN) . ' <key> "text"                  Add a comment');
         $this->output->line('  ' . $this->output->color('transition', Color::GREEN) . ' <key> "Status Name"          Change issue status');
         $this->output->line();
@@ -458,6 +463,36 @@ class App
 
         $this->output->line();
         $this->output->success("$key → {$match['name']}");
+    }
+
+    /**
+     * Moves an issue before or after another one in the backlog/board ranking.
+     *
+     * @throws CommandException
+     */
+    private function commandRank(): void
+    {
+        $usage = 'Usage: jira-client rank <ISSUE-KEY> --before=<ISSUE-KEY> | --after=<ISSUE-KEY>';
+
+        $key = $this->parser->arg(0);
+        $before = $this->parser->option('before');
+        $after = $this->parser->option('after');
+        if (!$key || ($before === null) === ($after === null)) {
+            throw new CommandException($usage);
+        }
+        $this->validateKey($key);
+
+        $reference = $before ?? $after;
+        $this->validateKey((string) $reference);
+
+        $this->getClient()->put('/rest/agile/1.0/issue/rank', [
+            'issues' => [$key],
+            $before !== null ? 'rankBeforeIssue' : 'rankAfterIssue' => $reference,
+        ]);
+
+        $position = $before !== null ? 'before' : 'after';
+        $this->output->line();
+        $this->output->success("$key ranked $position $reference");
     }
 
     /**

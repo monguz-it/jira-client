@@ -100,6 +100,19 @@ class JiraClient
         /** @var array<string, mixed> $data */
         $data = json_decode((string) $response, true) ?? [];
 
+        self::assertSuccessful($httpCode, $data);
+
+        return $data;
+    }
+
+    /**
+     * Throws if the response is an HTTP error, or a 207 Multi-Status with failed entries.
+     *
+     * @param array<string, mixed> $data
+     * @throws RuntimeException
+     */
+    public static function assertSuccessful(int $httpCode, array $data): void
+    {
         if ($httpCode >= 400) {
             $errors = $data['errors'] ?? [];
             $msg = $data['errorMessages'][0]
@@ -108,6 +121,16 @@ class JiraClient
             throw new RuntimeException('Jira API error: ' . (string) $msg);
         }
 
-        return $data;
+        if ($httpCode === 207) {
+            foreach ($data['entries'] ?? [] as $entry) {
+                if (($entry['status'] ?? 200) >= 400) {
+                    $errors = $entry['errors'] ?? [];
+                    $detail = is_array($errors) && $errors
+                        ? (is_string(reset($errors)) ? (string) reset($errors) : (string) json_encode($errors))
+                        : 'HTTP ' . $entry['status'];
+                    throw new RuntimeException('Jira API error: ' . $detail);
+                }
+            }
+        }
     }
 }

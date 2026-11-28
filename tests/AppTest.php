@@ -294,6 +294,90 @@ class AppTest extends TestCase
         $app->run();
     }
 
+    public function testRank_WithoutKey_Throws(): void
+    {
+        // Given: rank command without arguments
+        $parser = new CommandParser(['jira-client', 'rank']);
+        $client = new JiraClient('https://test.atlassian.net', 'a@b.com', 'token');
+        $app = new App($parser, new Output(), $client);
+
+        // When / Then: usage error
+        $this->expectException(CommandException::class);
+        $this->expectExceptionMessage('Usage: jira-client rank');
+        $app->run();
+    }
+
+    public function testRank_WithBothBeforeAndAfter_Throws(): void
+    {
+        // Given: both --before and --after
+        $parser = new CommandParser(['jira-client', 'rank', 'PROJ-1', '--before=PROJ-2', '--after=PROJ-3']);
+        $client = new JiraClient('https://test.atlassian.net', 'a@b.com', 'token');
+        $app = new App($parser, new Output(), $client);
+
+        // When / Then: usage error
+        $this->expectException(CommandException::class);
+        $this->expectExceptionMessage('Usage: jira-client rank');
+        $app->run();
+    }
+
+    public function testRank_WithBefore_SendsRankBeforeIssue(): void
+    {
+        // Given: a client capturing the PUT request
+        $parser = new CommandParser(['jira-client', 'rank', 'PROJ-1', '--before=PROJ-2']);
+        $client = $this->createMock(JiraClient::class);
+        $captured = [];
+        $client->method('put')
+            ->willReturnCallback(function ($path, $body) use (&$captured) {
+                $captured = ['path' => $path, 'body' => $body];
+                return [];
+            });
+        $app = new App($parser, new Output(), $client);
+
+        // When: the rank command runs
+        ob_start();
+        $app->run();
+        ob_end_clean();
+
+        // Then: the agile rank endpoint receives the expected payload
+        $this->assertSame('/rest/agile/1.0/issue/rank', $captured['path']);
+        $this->assertSame(['issues' => ['PROJ-1'], 'rankBeforeIssue' => 'PROJ-2'], $captured['body']);
+    }
+
+    public function testRank_WithAfter_SendsRankAfterIssue(): void
+    {
+        // Given: a client capturing the PUT request
+        $parser = new CommandParser(['jira-client', 'rank', 'PROJ-1', '--after=PROJ-2']);
+        $client = $this->createMock(JiraClient::class);
+        $captured = [];
+        $client->method('put')
+            ->willReturnCallback(function ($path, $body) use (&$captured) {
+                $captured = $body;
+                return [];
+            });
+        $app = new App($parser, new Output(), $client);
+
+        // When: the rank command runs
+        ob_start();
+        $app->run();
+        ob_end_clean();
+
+        // Then: payload uses rankAfterIssue
+        $this->assertSame(['issues' => ['PROJ-1'], 'rankAfterIssue' => 'PROJ-2'], $captured);
+    }
+
+    public function testRank_WithInvalidReferenceKey_Throws(): void
+    {
+        // Given: a valid issue key but a malformed reference key
+        $parser = new CommandParser(['jira-client', 'rank', 'PROJ-1', '--before=bad']);
+        $client = new JiraClient('https://test.atlassian.net', 'a@b.com', 'token');
+        $app = new App($parser, new Output(), $client);
+
+        // When / Then: the key format is rejected before any API call
+        $this->expectException(CommandException::class);
+        $this->expectExceptionMessage('Invalid issue key format: bad');
+        $app->run();
+    }
+
     public function testInvalidKeyFormatThrows(): void
     {
         $parser = new CommandParser(['jira-client', 'show', 'invalid']);

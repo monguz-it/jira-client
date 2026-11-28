@@ -20,6 +20,7 @@ A standalone PHP CLI tool to interact with Jira Cloud. No dependencies required 
 - Show board issues grouped by status
 - Create issues
 - Update issues
+- Change issue rank (before/after another issue)
 - Add comments
 - Transition issue statuses
 
@@ -91,6 +92,10 @@ jira-client comment PROJ-123 "Done, deployed to staging"
 # Update an issue
 jira-client update PROJ-123 --summary="New title"
 jira-client update PROJ-123 --label=frontend,backend --parent=PROJ-50
+
+# Change issue rank
+jira-client rank PROJ-123 --before=PROJ-100
+jira-client rank PROJ-123 --after=PROJ-100
 
 # Change issue status
 jira-client transition PROJ-123 "In Progress"
