@@ -5,7 +5,13 @@ on:
     branches: [main]
 
 jobs:
+  check:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
   release:
+    needs: check
     runs-on: ubuntu-latest
     permissions:
       contents: write
