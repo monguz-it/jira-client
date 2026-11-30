@@ -1,3 +1,9 @@
+## [2.2.1](https://github.com/monguz-it/jira-client/compare/v2.2.0...v2.2.1) (2026-11-30)
+
+### Bug Fixes
+
+* **ci:** use Node 26 for semantic-release ([eedaae1](https://github.com/monguz-it/jira-client/commit/eedaae1b756a6b6c868a1be7b480b168ff2f5d8e))
+
 # [2.2.0](https://github.com/monguz-it/jira-client/compare/v2.1.2...v2.2.0) (2026-11-28)
 
 
